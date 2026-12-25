@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Westward Bound — The Oregon Trail</title>
+<style>
+:root{--paper:#f1e2c1;--paper2:#e4c99a;--ink:#302519;--rust:#984b2d;--green:#405c3c;--gold:#bd8a3d;--dark:#26251f}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#28251f;color:var(--ink);font-family:Georgia,serif}
+.shell{max-width:1180px;margin:auto;background:var(--paper);border:5px solid #6c492c;box-shadow:0 15px 50px #0009}
+header{text-align:center;padding:24px;background:linear-gradient(#ead8b2,#d0ae77);border-bottom:3px solid #8a6238}
+h1{margin:0;font-size:clamp(2rem,5vw,3.5rem);letter-spacing:2px;text-transform:uppercase}header p{margin:7px 0 0}
+main{padding:18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:16px}
+.panel{background:#fbf2df;border:2px solid #b18a56;padding:14px;margin-bottom:14px;box-shadow:inset 0 0 18px #a77b3b15}
+h2{color:#70432b;margin:0 0 10px;font-size:1.3rem}h3{margin:5px 0}
+button,select,input{font:inherit}button{background:var(--green);color:#fff5df;border:0;padding:10px 13px;margin:4px 3px 4px 0;cursor:pointer;font-weight:bold}button:hover{filter:brightness(1.13)}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#806044}.danger{background:#963f2c}.gold{background:#9a6b27}
+input,select{background:#fffaf0;border:1px solid #a88b62;padding:9px;width:100%;color:var(--ink)}
+label{display:block;margin:8px 0 4px}.setup-grid,.players,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat,.player{background:#efe0bd;border:1px solid #c3a276;padding:9px;text-align:center;min-width:0}
+.stat strong{display:block;font-size:1.3rem}.player{text-align:left;background:#fff8e9}.player.active{outline:3px solid var(--rust)}.player h3{font-size:1rem;overflow-wrap:anywhere}
+.player small{display:block;color:#6b553c;margin-top:4px}
+.notice{background:#efe0bd;border-left:4px solid var(--gold);padding:10px;margin:10px 0}
+.actions{display:flex;flex-wrap:wrap;gap:4px}.progress{height:14px;background:#d5c19b;border:1px solid #98794e;margin:8px 0 14px}.progress span{display:block;height:100%;background:var(--green);transition:width .25s}
+.log{height:260px;overflow:auto;background:#2d2a23;color:#f5e6c6;padding:12px;line-height:1.4;font-size:.95rem}.log p{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #ffffff18}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.stop{background:#e5d1a9;border:1px solid #b18a56;padding:8px 3px;text-align:center;font-size:.78rem;min-height:68px}.stop.passed{background:#c7d0aa}.stop.current{background:#e6b96e;outline:3px solid #9b542d}.stop b{display:block;font-size:1.1rem}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.choice{border:1px solid #b18a56;background:#fff8e9;padding:9px;text-align:center}
+.hidden{display:none!important}.muted{color:#765f42;font-size:.9rem}.pill{display:inline-block;background:#ddd0ad;padding:3px 8px;border-radius:20px;font-size:.8rem}
+footer{text-align:center;padding:12px;color:#735b3d;font-size:.85rem}
+@media(max-width:820px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){body{padding:4px}.setup-grid,.players{grid-template-columns:1fr}.map{grid-template-columns:repeat(3,1fr)}header{padding:18px}main{padding:9px}}
+</style></head>
+<body><div class="shell">
+<header><h1>Westward Bound</h1><p>A three-player frontier survival adventure • Pass-and-play</p></header>
+<main><section>
+<div class="panel" id="setup">
+<h2>Build your wagon party</h2><p>Three travelers share supplies, face the frontier, and make decisions together.</p>
+<div class="setup-grid"><div><label>Traveler One</label><input id="n1" maxlength="16" value="Alex"></div><div><label>Traveler Two</label><input id="n2" maxlength="16" value="Blake"></div><div><label>Traveler Three</label><input id="n3" maxlength="16" value="Casey"></div></div>
+<div class="setup-grid">
+<div><label>Difficulty</label><select id="difficulty"><option value="easy">Kindly Trail</option><option value="normal" selected>Frontier Standard</option><option value="hard">Hard Country</option></select></div>
+<div><label>Starting supplies</label><select id="supplies"><option value="lean">Lean pack</option><option value="balanced" selected>Balanced pack</option><option value="loaded">Loaded wagon</option></select></div>
+<div><label>Wagon name</label><input id="wagonName" maxlength="20" value="The Lucky Star"></div>
+</div>
+<div class="notice"><b>Roles:</b> Each traveler gets a specialty. The party shares resources, but each person has their own health and role bonus.</div>
+<button id="start">Set out for Oregon</button></div>
+
+<div id="game" class="hidden">
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="chapter">The Great Departure</h2><span class="pill" id="day">Day 1</span></div>
+<div class="stats">
+<div class="stat">Miles remaining<strong id="miles">500</strong></div><div class="stat">Food<strong id="food">240</strong><small>lb</small></div>
+<div class="stat">Cash<strong id="cash">$100</strong></div><div class="stat">Oxen<strong id="oxen">2</strong></div>
+<div class="stat">Wagon<strong id="wagon">100%</strong></div><div class="stat">Parts<strong id="parts">2</strong></div>
+<div class="stat">Medicine<strong id="meds">2</strong></div><div class="stat">Weather<strong id="weather">Clear</strong></div>
+</div><div class="progress"><span id="progress"></span></div>
+<div class="notice" id="status">Your journey begins.</div></div>
+<div class="panel"><h2>Trail map</h2><div class="map" id="map"></div><p class="muted" id="mapCaption">Follow the trail west through the frontier.</p></div>
+<div class="panel"><h2>Your travelers</h2><div class="players" id="players"></div></div>
+<div class="panel"><h2>Choose your next move</h2><div class="actions">
+<button id="travel">Travel onward</button><button class="secondary" id="hunt">Go hunting</button><button class="secondary" id="rest">Make camp / rest</button><button class="secondary" id="trade">Trading post</button><button class="secondary" id="repair">Repair wagon</button><button class="gold" id="ford">Scout a river</button>
+</div><p class="muted">Most actions use one day. Discuss the plan before choosing; the whole party experiences the result.</p></div>
+<div class="panel hidden" id="eventPanel"><h2 id="eventTitle">A frontier encounter</h2><div id="eventText"></div><div class="actions" id="eventChoices"></div></div>
+<div class="panel hidden" id="huntPanel"><h2>Hunting grounds</h2><p id="huntPrompt">Choose your hunting approach.</p><div class="mini" id="huntChoices"></div></div>
+<div class="panel hidden" id="riverPanel"><h2>River crossing</h2><p id="riverPrompt"></p><div class="actions" id="riverChoices"></div></div>
+<div class="panel hidden" id="endPanel"><h2 id="endTitle">Journey's end</h2><p id="endText"></p><button onclick="location.reload()">Start a new journey</button></div>
+</div></section>
+<aside>
+<div class="panel"><h2>Trail journal</h2><div class="log" id="log"><p>Your story will be written here...</p></div></div>
+<div class="panel"><h2>Frontier guide</h2>
+<ul><li><b>Travel:</b> cover miles, but travelers lose stamina and eat supplies.</li><li><b>Hunt:</b> play a timing challenge to bring back food.</li><li><b>Roles:</b> the medic treats illness, hunter improves hunts, mechanic repairs, and scout helps at rivers.</li><li><b>Rivers:</b> ford, caulk the wagon, or pay for a ferry. A bad crossing can ruin supplies.</li><li><b>Bandits:</b> negotiate, flee, or stand your ground when an encounter appears.</li><li><b>Trading posts:</b> buy food, medicine, oxen, or wagon parts.</li></ul>
+<p><b>Goal:</b> reach Oregon with at least one traveler alive and a wagon that can make the final miles.</p></div>
+<div class="panel"><h2>Party strategy</h2><p class="muted">Keep food above zero, treat illness early, and don't push a damaged wagon through bad weather. You can lose a traveler and still finish the journey.</p></div>
+</aside></main><footer>Westward Bound • A frontier journey for three players sharing one screen.</footer></div>
+<script>
+const $=id=>document.getElementById(id), rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const stops=[['Independence','Departure'],['Kansas River','River'],['Fort Kearny','Trading post'],['Platte Crossing','River'],['Chimney Rock','Landmark'],['Fort Laramie','Trading post'],['Sweetwater River','River'],['South Pass','Mountain pass'],['Fort Bridger','Trading post'],['Snake River','River'],['Blue Mountains','Mountain pass'],['The Dalles','Trading post'],['Oregon City','Destination']];
+let g=null, pendingRiver=null, huntTimer=null, huntPosition=0, huntDir=1;
+function say(s){let p=document.createElement('p');p.textContent=s;$('log').prepend(p)}
+function living(){return g.people.filter(p=>p.alive)}
+function roleBonus(role){return ({'Hunter':'Better hunting','Medic':'Treats illness','Mechanic':'Better repairs','Scout':'Safer crossings','Trader':'Cheaper supplies'})[role]}
+function start(){
+let names=[1,2,3].map(i=>$('n'+i).value.trim()||'Traveler '+i),diff=$('difficulty').value,pack=$('supplies').value;
+let base=pack==='lean'?{food:170,cash:130,parts:1,meds:1,oxen:2}:pack==='loaded'?{food:340,cash:65,parts:3,meds:3,oxen:3}:{food:250,cash:100,parts:2,meds:2,oxen:2};
+g={people:names.map((name,i)=>({name,role:['Hunter','Medic','Mechanic','Scout','Trader'][i],hp:100,alive:true,ill:0})),miles:500,food:base.food,cash:base.cash,parts:base.parts,meds:base.meds,oxen:base.oxen,wagon:100,day:1,weather:'Clear',stop:0,diff,wagonName:$('wagonName').value||'The Lucky Star',ended:false,river:null};
+if(diff==='easy'){g.food+=40;g.meds++;}if(diff==='hard'){g.food-=35;g.cash-=20;}
+$('setup').classList.add('hidden');$('game').classList.remove('hidden');say('The '+g.wagonName+' rolls out with '+names.join(', ')+'. '+names[0]+' is Hunter, '+names[1]+' is Medic, and '+names[2]+' is Mechanic.');say('The trail west is long. Keep your wits about you.');render();status('The frontier awaits. Choose your first move.');
+}
+function status(s){$('status').textContent=s}
+function render(){
+for(let [id,val] of Object.entries({miles:g.miles,food:g.food,cash:'$'+g.cash,oxen:g.oxen,wagon:g.wagon+'%',parts:g.parts,meds:g.meds,weather:g.weather,day:'Day '+g.day}))$(id).textContent=val;
+$('progress').style.width=((500-g.miles)/5)+'%';$('chapter').textContent=stops[g.stop][0];$('mapCaption').textContent='Current region: '+stops[g.stop][0]+'. '+stops[g.stop][1]+'.';
+$('map').innerHTML='';stops.forEach((s,i)=>{let d=document.createElement('div');d.className='stop'+(i<g.stop?' passed':'')+(i===g.stop?' current':'');d.innerHTML='<b>'+(i<g.stop?'✓':i===g.stop?'➤':'○')+'</b>';let t=document.createElement('span');t.textContent=s[0];d.appendChild(t);$('map').appendChild(d)});
+$('players').innerHTML='';g.people.forEach(p=>{let d=document.createElement('div');d.className='player';let h=document.createElement('h3');h.textContent=p.name;let b=document.createElement('b');b.textContent=p.alive?'♥ '+p.hp+'%':'Lost';let sm=document.createElement('small');sm.textContent=p.role+' — '+roleBonus(p.role);let sm2=document.createElement('small');sm2.textContent=p.alive?(p.ill?'Illness: '+p.ill+' days':'Healthy'):'Unable to continue';d.append(h,b,sm,sm2);$('players').appendChild(d)});
+let disabled=g.ended||!!g.river||!living().length;['travel','hunt','rest','trade','repair','ford'].forEach(id=>$(id).disabled=disabled);
+}
+function consume(){let need=living().length*(g.diff==='hard'?4:3);g.food-=need;if(g.food<0){g.food=0;living().forEach(p=>p.hp-=g.diff==='hard'?22:15);say('The food stores are empty! Everyone loses health from hunger.');}}
+function advanceDay(){g.day++;g.weather=['Clear','Clear','Rain','Cold','Windy','Heavy rain'][rnd(0,5)];consume();living().forEach(p=>{if(p.ill){p.hp-=g.people.find(x=>x.role==='Medic'&&x.alive)?4:9;p.ill--;if(p.hp<=0){p.hp=0;p.alive=false;say(p.name+' has succumbed to illness.');}}});randomEvent();check();render();}
+function randomEvent(){
+let r=rnd(1,100);
+if(r<=9){let n=rnd(12,35);g.food=Math.max(0,g.food-n);say('A crate breaks open on rough ground. You lose '+n+' lb of food.');}
+else if(r<=17){let n=rnd(8,22);g.wagon=clamp(g.wagon-n,0,100);say('A wheel hits a hidden rock. Wagon condition falls by '+n+'%.');}
+else if(r<=24){let p=living()[rnd(0,living().length-1)];if(p){p.ill=rnd(2,4);say(p.name+' develops a fever. The medic may be able to help.');}}
+else if(r<=31){let n=rnd(20,45);g.food+=n;say('You discover a forgotten supply cache: +'+n+' lb of food.');}
+else if(r<=37){g.cash+=rnd(10,25);say('A passing wagon train pays you for helping free a stuck wheel. You earn cash.');}
+else if(r<=44){showBandits();}
+else if(r<=50){let n=rnd(8,20);g.miles=Math.max(0,g.miles-n);say('A clear stretch of trail gives you '+n+' bonus miles.');}
+else say('Day '+g.day+': '+g.weather+' weather. The trail presses on.');
+}
+function showBandits(){
+$('eventPanel').classList.remove('hidden');$('eventTitle').textContent='Bandits on the trail!';
+$('eventText').textContent='A rough-looking gang blocks the road and demands $25. What will the party do?';
+$('eventChoices').innerHTML='';
+[['Negotiate ($10)',()=>{if(g.cash>=10){g.cash-=10;say('You bargain with the bandits. They take $10 and let you pass.');}else{g.food=Math.max(0,g.food-25);say('You have no money to bargain. The bandits steal 25 lb of food.');}closeEvent();}],
+['Flee',()=>{g.miles=Math.max(0,g.miles-rnd(5,15));g.wagon=clamp(g.wagon-rnd(5,15),0,100);say('You race away. The wagon takes damage during the escape.');closeEvent();}],
+['Stand your ground',()=>{let loss=rnd(8,25);living().forEach(p=>p.hp=clamp(p.hp-loss,0,100));if(rnd(1,100)<55){g.cash+=20;say('The bandits retreat! You recover $20 in dropped supplies, but the fight costs health.');}else{g.food=Math.max(0,g.food-35);say('The bandits overpower you and steal 35 lb of food.');}closeEvent();}]].forEach(([t,fn])=>{let b=document.createElement('button');b.textContent=t;b.onclick=fn;$('eventChoices').append(b)});
+}
+function closeEvent(){$('eventPanel').classList.add('hidden');render();check();}
+function check(){
+if(g.miles<=0){g.miles=0;g.ended=true;$('endTitle').textContent='Oregon at last!';$('endText').textContent='The '+g.wagonName+' reaches Oregon after '+g.day+' days. '+living().length+' traveler(s) made it. Your party has completed the trail!';say('VICTORY! Oregon is in sight. The journey is complete.');}
+else if(!living().length){finish('The trail claims the entire party. No travelers remain.');}
+else if(g.wagon<=0){finish('The wagon is beyond repair. The party cannot continue.');}
+else if(g.food===0&&living().every(p=>p.hp<=10)){finish('Starvation leaves the party unable to continue.');}
+if(g.ended){$('endPanel').classList.remove('hidden');render();}
+}
+function finish(msg){g.ended=true;$('endTitle').textContent='The trail has ended';$('endText').textContent=msg;say('DEFEAT: '+msg);}
+function travel(){
+let dist=rnd(25,39),penalty=0;if(['Rain','Heavy rain','Cold'].includes(g.weather))penalty+=8;if(g.oxen===1)penalty+=8;if(g.oxen===0)penalty+=18;penalty+=Math.floor((100-g.wagon)/10);dist=Math.max(8,dist-penalty);
+g.miles=Math.max(0,g.miles-dist);living().forEach(p=>{p.hp=clamp(p.hp-rnd(3,8)-(g.weather==='Cold'?3:0),0,100);if(p.hp===0){p.alive=false;say(p.name+' collapses from exhaustion and cannot continue.');}});
+say('The wagon travels '+dist+' miles. '+g.miles+' miles remain.');if(g.miles===0){g.stop=12;check();return;}
+let next=Math.min(12,Math.floor((500-g.miles)/42));g.stop=Math.max(g.stop,next);
+if(stops[g.stop][1]==='River'){beginRiver();return;}
+advanceDay();status('You made '+dist+' miles. The next stretch of trail awaits.');
+}
+function openHunt(){
+$('huntPanel').classList.remove('hidden');$('huntPrompt').textContent='The Hunter gets a bonus. Choose how to hunt, then stop the moving marker in the green zone.';
+$('huntChoices').innerHTML='';let b=document.createElement('button');b.textContent='Start hunting challenge';b.onclick=beginHunt;$('huntChoices').append(b);
+}
+function beginHunt(){
+$('huntChoices').innerHTML='<div style="grid-column:1/-1"><div style="height:24px;background:#d8c79f;position:relative;border:1px solid #8d7148"><div style="position:absolute;left:38%;width:24%;height:100%;background:#64804a"></div><div id="marker" style="position:absolute;left:0;width:5%;height:100%;background:#8e3d2a"></div></div><button id="stopHunt">Stop marker</button><p class="muted">Stop the marker inside the green zone for a bigger haul.</p></div>';
+huntPosition=0;huntDir=1;clearInterval(huntTimer);huntTimer=setInterval(()=>{huntPosition+=huntDir*2.2;if(huntPosition>=95||huntPosition<=0)huntDir*=-1;let m=$('marker');if(m)m.style.left=huntPosition+'%';},30);
+$('stopHunt').onclick=()=>{clearInterval(huntTimer);let p=g.people.find(x=>x.role==='Hunter'&&x.alive)||living()[0],hit=huntPosition>=38&&huntPosition<=62,haul=hit?rnd(55,90):rnd(12,35);if(p&&p.role==='Hunter')haul+=20;g.food+=haul;if(p)p.hp=clamp(p.hp-rnd(2,6),0,100);say((hit?'Great shot! ':'The game gets away. ')+p.name+' brings back '+haul+' lb of food.');$('huntPanel').classList.add('hidden');advanceDay();status('The hunting party returns with '+haul+' lb of food.');};
+}
+function rest(){living().forEach(p=>{p.hp=clamp(p.hp+rnd(14,23),0,100);if(p.ill&&p.role==='Medic'){p.ill=0;say(p.name+' uses their medical knowledge to treat their own illness.');}});let medic=living().find(p=>p.role==='Medic');if(medic){let sick=living().filter(p=>p.ill);if(sick.length){sick[0].ill=0;say(medic.name+' treats a sick traveler.');}}g.wagon=clamp(g.wagon+4,0,100);say('The party makes camp, eats, and recovers.');advanceDay();status('A day of rest restores some strength.');}
+function repair(){if(g.parts<=0){status('You have no spare parts. Visit a trading post.');return;}let mech=living().find(p=>p.role==='Mechanic');let gain=rnd(18,30)+(mech?12:0);g.parts--;g.wagon=clamp(g.wagon+gain,0,100);say('The wagon is repaired by '+gain+'%. '+(mech?mech.name+' puts their mechanical skills to work.':''));advanceDay();status('Wagon condition is now '+g.wagon+'%.');}
+function trade(){
+let menu='Trading post — enter a number:\\n1. 50 lb food ($20)\\n2. Medicine ($15)\\n3. Spare parts ($20)\\n4. One ox ($35)\\n5. Leave';let c=prompt(menu);let trader=living().some(p=>p.role==='Trader'),discount=trader?5:0;
+if(c==='1'&&g.cash>=20-discount){g.cash-=20-discount;g.food+=50;say('You buy 50 lb of food.');}
+else if(c==='2'&&g.cash>=15-discount){g.cash-=15-discount;g.meds++;say('You buy medicine.');}
+else if(c==='3'&&g.cash>=20-discount){g.cash-=20-discount;g.parts++;say('You buy a spare-parts kit.');}
+else if(c==='4'&&g.cash>=35-discount){g.cash-=35-discount;g.oxen++;say('You buy an ox. Your team is stronger.');}
+else if(c==='5'||c===null){return;}else{say('You cannot afford that item.');status('Not enough cash.');return;}
+advanceDay();status('You leave the trading post with your supplies.');
+}
+function beginRiver(){
+g.river=true;$('riverPanel').classList.remove('hidden');$('riverPrompt').textContent='A wide river blocks the trail. The current looks '+(g.weather==='Rain'||g.weather==='Heavy rain'?'strong after the rain':'uncertain')+'. Choose carefully. Your Scout can reduce the danger.';
+$('riverChoices').innerHTML='';
+[['Ford the river',()=>cross('ford')],['Caulk the wagon',()=>cross('caulk')],['Pay for a ferry ($30)',()=>cross('ferry')],['Wait for better weather',()=>{g.river=false;$('riverPanel').classList.add('hidden');say('You camp by the river and wait for conditions to improve.');advanceDay();status('You wait by the river.');}]].forEach(([t,fn])=>{let b=document.createElement('button');b.textContent=t;b.onclick=fn;$('riverChoices').append(b)});
+render();status('River crossing ahead! Decide how to get across.');
+}
+function cross(method){
+if(method==='ferry'&&g.cash<30){status('You do not have enough money for the ferry.');return;}
+let scout=living().some(p=>p.role==='Scout'),risk=method==='ferry'?5:method==='caulk'?22:40;if(scout)risk-=12;if(g.weather==='Rain'||g.weather==='Heavy rain')risk+=20;if(g.diff==='easy')risk-=8;if(g.diff==='hard')risk+=12;
+if(method==='ferry'){g.cash-=30;say('You pay $30 for the ferry. The wagon crosses safely.');}
+else if(rnd(1,100)>risk){say(method==='ford'?'The team guides the wagon through the river.':'You seal the wagon and float it across. The crossing succeeds!');if(method==='caulk')g.food=Math.max(0,g.food-rnd(0,10));}
+else{let damage=rnd(15,35);g.wagon=clamp(g.wagon-damage,0,100);let loss=rnd(20,55);g.food=Math.max(0,g.food-loss);say('The crossing goes badly! The wagon loses '+damage+'% condition and '+loss+' lb of food is swept away.');if(rnd(1,100)<25){let p=living()[rnd(0,living().length-1)];if(p){p.hp=clamp(p.hp-25,0,100);say(p.name+' is injured in the current.');}}}
+g.river=false;$('riverPanel').classList.add('hidden');g.stop=Math.min(12,g.stop+1);advanceDay();status('You make it to the far bank. The trail continues.');
+}
+$('start').onclick=start;$('travel').onclick=travel;$('hunt').onclick=openHunt;$('rest').onclick=rest;$('trade').onclick=trade;$('repair').onclick=repair;$('ford').onclick=()=>{if(stops[g.stop][1]==='River')beginRiver();else status('There is no river at this stretch of trail. Travel until you reach one.');};
+</script></body></html>
